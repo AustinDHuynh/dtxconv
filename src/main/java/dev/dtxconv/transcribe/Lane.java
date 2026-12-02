@@ -11,7 +11,8 @@ public enum Lane {
     FT(0x17, "toms", 2.0),
     HHO(0x18, "hh", 2.0),
     RD(0x19, "ride", 4.0),
-    LC(0x1A, "crash", 6.0);
+    LC(0x1A, "crash", 6.0),
+    LBD(0x1C, "kick", 1.0);
 
     public final int channel;
     public final String stem;

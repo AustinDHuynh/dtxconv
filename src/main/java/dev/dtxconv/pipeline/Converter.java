@@ -5,6 +5,7 @@ import dev.dtxconv.audio.Stems;
 import dev.dtxconv.audio.Wav;
 import dev.dtxconv.chart.Difficulty;
 import dev.dtxconv.chart.Fills;
+import dev.dtxconv.chart.LeftFoot;
 import dev.dtxconv.chart.Note;
 import dev.dtxconv.chart.Quantizer;
 import dev.dtxconv.dtx.DtxWriter;
@@ -42,7 +43,7 @@ public final class Converter {
         TempoMap map = TempoMapBuilder.build(beats[0], beats[1], mix.seconds(), o.tempo());
         double phase = Quantizer.phaseError(hits, map);
         map = TempoMapBuilder.build(shift(beats[0], phase), shift(beats[1], phase), mix.seconds(), o.tempo());
-        List<Note> notes = Quantizer.quantize(hits, map);
+        List<Note> notes = LeftFoot.alternate(Quantizer.quantize(hits, map));
         List<Fills.Fill> fills = Fills.detect(notes, map);
         double previewStart = Preview.start(mix, notes, map);
 

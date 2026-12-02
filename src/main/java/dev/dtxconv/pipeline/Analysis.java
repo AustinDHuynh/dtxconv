@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.dtxconv.env.Ffmpeg;
 import dev.dtxconv.env.Sidecar;
+import dev.dtxconv.transcribe.LaneAssigner;
 import dev.dtxconv.transcribe.LaneAssigner.RawHit;
 
 import java.io.IOException;
@@ -50,9 +51,12 @@ public final class Analysis {
     }
 
     public List<RawHit> hits() throws IOException {
-        JsonNode j = cached("hits.json", "Transcribing drums (ADTOF)", () -> sidecar.run("drums", stems.resolve("drums.wav"), null));
+        JsonNode j = cached("hits-all.json", "Transcribing drums (ADTOF)", () -> sidecar.run("drums", stems.resolve("drums.wav"), null));
         List<RawHit> out = new ArrayList<>();
-        for (JsonNode h : j.path("hits")) out.add(new RawHit(h.path("t").asDouble(), h.path("c").asText()));
+        for (JsonNode h : j.path("hits")) {
+            String cls = h.path("c").asText();
+            if (h.path("p").asDouble() >= LaneAssigner.threshold(cls)) out.add(new RawHit(h.path("t").asDouble(), cls));
+        }
         return out;
     }
 

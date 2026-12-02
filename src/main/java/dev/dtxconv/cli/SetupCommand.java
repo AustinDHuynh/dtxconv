@@ -9,7 +9,7 @@ import java.util.concurrent.Callable;
 
 @Command(name = "setup", description = "Installs or checks the Python ML environment (needs uv and ffmpeg on PATH).")
 final class SetupCommand implements Callable<Integer> {
-    @Option(names = "--gpu", description = "Install CUDA 12.6 PyTorch (supports older GPUs such as Maxwell).")
+    @Option(names = "--gpu", description = "Install CUDA 11.8 PyTorch (NVIDIA GPUs from Maxwell/GTX 900 on).")
     boolean gpu;
 
     @Option(names = "--check", description = "Only report the current environment.")
