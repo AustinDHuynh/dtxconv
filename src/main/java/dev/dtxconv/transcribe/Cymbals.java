@@ -11,12 +11,18 @@ import java.util.List;
 /** Decides hi-hat / ride / crash for every cymbal-family hit, then open vs closed hats and left vs right crashes. */
 final class Cymbals {
     static final double DETECTOR_PRIOR = 1.5, AMBIGUOUS = 1.25;
-    static final double SHORT_RING = 0.25, LONG_RING = 0.45, NOISY = 0.35, OPEN_HH = 0.3;
+    /** The detector rarely mistakes a crash for a hat (unlike a ride), so that move needs extra stem evidence. */
+    static final double HAT_NOT_CRASH = 3;
+    /** A stem's reference level never drops below this share of the loudest one, so bleed-only stems are not boosted. */
+    static final double QUIET_STEM = 0.25;
+    static final double SHORT_RING = 0.25, LONG_RING = 0.45, NOISY = 0.35;
+    /** Open when the tail is this much stronger than the song's typical (closed) hat, and above the absolute floor. */
+    static final double OPEN_HH = 0.3, OPEN_REL = 1.6;
     static final double MIN_SPLIT = 2, MIN_SEPARATION = 3, MIN_SHARE = 0.15;
     private static final int HH = 0, RIDE = 1, CRASH = 2;
 
-    private final Audio[] stems;
 
+    private final Audio[] stems;
     Cymbals(Stems s) {
         stems = new Audio[]{s.get("hh"), s.get("ride"), s.get("crash")};
     }
@@ -32,6 +38,8 @@ final class Cymbals {
             double[] v = Arrays.stream(e).mapToDouble(r -> r[col]).sorted().toArray();
             ref[s] = Math.max(1e-6, v.length == 0 ? 0 : v[v.length * 9 / 10]);
         }
+        double loudest = Arrays.stream(ref).max().orElse(1e-6);
+        for (int s = 0; s < 3; s++) ref[s] = Math.max(ref[s], QUIET_STEM * loudest);
         List<List<Double>> times = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         for (int i = 0; i < hits.size(); i++) {
             RawHit h = hits.get(i);
@@ -48,6 +56,7 @@ final class Cymbals {
     private int choose(double[] e, double[] ref, boolean detectorSaysHat, double t, double next) {
         double[] score = new double[3];
         for (int s = 0; s < 3; s++) score[s] = e[s] / ref[s] * ((s == HH) == detectorSaysHat ? DETECTOR_PRIOR : 1);
+        if (detectorSaysHat) score[CRASH] /= HAT_NOT_CRASH;
         int best = 0, second = 1;
         for (int s = 0; s < 3; s++) if (score[s] > score[best]) best = s;
         for (int s = 0; s < 3; s++) if (s != best && (second == best || score[s] > score[second])) second = s;
@@ -67,12 +76,15 @@ final class Cymbals {
 
     private List<Hit> hiHats(double[] t) {
         Audio hh = stems[HH];
-        List<Hit> out = new ArrayList<>();
+        double[] ratio = new double[t.length];
         for (int i = 0; i < t.length; i++) {
             double next = i + 1 < t.length ? t[i + 1] : Double.MAX_VALUE;
-            boolean open = next > t[i] + 0.15 && hh.rms(t[i] + 0.09, t[i] + 0.15) > OPEN_HH * hh.rms(t[i], t[i] + 0.03);
-            out.add(new Hit(t[i], open ? Lane.HHO : Lane.HH));
+            ratio[i] = next > t[i] + 0.15 ? hh.rms(t[i] + 0.09, t[i] + 0.15) / (hh.rms(t[i], t[i] + 0.03) + 1e-9) : 0;
         }
+        double[] measured = Arrays.stream(ratio).filter(r -> r > 0).sorted().toArray();
+        double cut = Math.max(OPEN_HH, measured.length == 0 ? 0 : OPEN_REL * measured[measured.length / 2]);
+        List<Hit> out = new ArrayList<>();
+        for (int i = 0; i < t.length; i++) out.add(new Hit(t[i], ratio[i] > cut ? Lane.HHO : Lane.HH));
         return out;
     }
 

@@ -6,10 +6,18 @@ import dev.dtxconv.audio.Stems;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /** Turns 5-class detector hits (BD, SD, TT, HH, CY) into DTX lanes using the DrumSep stems. */
 public final class LaneAssigner {
     public record RawHit(double t, String cls) {}
+
+    /** ADTOF peak thresholds per class; its defaults except toms, which it under-reports. */
+    static final Map<String, Double> THRESHOLD = Map.of("BD", 0.22, "SD", 0.24, "TT", 0.2, "HH", 0.22, "CY", 0.30);
+
+    public static double threshold(String cls) {
+        return THRESHOLD.getOrDefault(cls, 0.3);
+    }
 
     private final Stems stems;
 

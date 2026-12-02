@@ -9,8 +9,9 @@ Pipeline (everything runs locally):
 3. **Split the kit** with DrumSep MDX23C into kick, snare, toms, hh, ride and crash.
 4. **Track beats and downbeats** with Beat This!, then build the tempo map: fixed BPM, or per-beat BPM when the tempo drifts.
 5. **Transcribe the drums** with ADTOF, then refine each lane with the DrumSep stems:
-   - **Hi-hat, ride and crash:** the stem with the most energy, compared with that stem's typical hit level, decides. ADTOF's call adds only a bias. Close calls are settled by timbre: ring time, and how noisy or pitched the sound is.
-   - **Open or closed hi-hat:** decided by how long the hit rings.
+   - **Hi-hat, ride and crash:** the stem with the most energy, compared with that stem's typical hit level, decides. ADTOF's call adds only a bias. Moving one of ADTOF's hi-hats to the crash needs stronger evidence, because hi-hat bleeds into the crash stem. Close calls are settled by timbre: ring time, and how noisy or pitched the sound is.
+   - **Open or closed hi-hat:** decided by how long the hit rings, compared with the song's typical hat.
+   - **Left bass drum:** runs of kicks less than 110 ms apart alternate between the right and left pedal, as hand-made charts do.
    - **High, low and floor tom:** groups of body pitch (measured 30–200 ms after the hit) and stereo position.
    - **Left or right crash:** two groups of brightness, ring time and stereo position. The split is used only when the groups are clearly separate.
 6. **Quantize** each note to the 1/16, triplet or 1/32 grid. The beat grid is first shifted to line up with the drum attacks.
@@ -29,9 +30,11 @@ Pipeline (everything runs locally):
 ```sh
 ./gradlew installDist
 build/install/dtxconv/bin/dtxconv setup            # one-time: Python 3.11 venv + models (~3 GB)
-build/install/dtxconv/bin/dtxconv setup --gpu      # alternative: CUDA 12.6 torch (works on Maxwell+ GPUs)
-build/install/dtxconv/bin/dtxconv convert song.mp3 -o path/to/dtxmania/songs [--device cuda] [--tempo auto|fixed|variable]
+build/install/dtxconv/bin/dtxconv setup --gpu      # alternative: CUDA 11.8 torch, for NVIDIA GPUs from GTX 900 (Maxwell) on
+build/install/dtxconv/bin/dtxconv convert song.mp3 -o path/to/dtxmania/songs [--device auto|cpu|cuda] [--tempo auto|fixed|variable]
 ```
+
+With `--device auto` (the default), the GPU is used when the venv has CUDA. A GTX 970 converts a 4-minute song in about 3 minutes, against about 15 on CPU.
 
 ML results are cached in `%LOCALAPPDATA%/dtxconv/work/<hash>`, so re-running a song only redoes the chart steps.
 

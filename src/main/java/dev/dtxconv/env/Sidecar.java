@@ -12,7 +12,8 @@ import java.util.List;
 
 /** The uv-managed Python environment that runs the ML models. */
 public final class Sidecar {
-    static final String TORCH = "2.8.0";
+    /** 2.7.x is the last line whose CUDA 11.8 wheels still carry sm_50 kernels (Maxwell, e.g. GTX 970). */
+    static final String TORCH = "2.7.1";
     static final List<String> PACKAGES = List.of(
             "audio-separator[cpu]==0.49.1", "soundfile",
             "beat_this @ https://github.com/CPJKU/beat_this/archive/main.zip",
@@ -39,7 +40,7 @@ public final class Sidecar {
     public void install(boolean gpu) throws IOException {
         Files.createDirectories(home);
         Proc.run(List.of("uv", "venv", "--python", "3.11", "--allow-existing", home.resolve("venv").toString()));
-        String index = "https://download.pytorch.org/whl/" + (gpu ? "cu126" : "cpu");
+        String index = "https://download.pytorch.org/whl/" + (gpu ? "cu118" : "cpu");
         uvInstall(List.of("torch==" + TORCH, "torchaudio==" + TORCH, "--index-url", index));
         uvInstall(PACKAGES);
     }

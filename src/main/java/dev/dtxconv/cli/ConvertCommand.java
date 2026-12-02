@@ -23,7 +23,7 @@ final class ConvertCommand implements Callable<Integer> {
     @Option(names = "--tempo", description = "auto, fixed or variable (default: ${DEFAULT-VALUE}).", defaultValue = "auto")
     TempoMapBuilder.Mode tempo;
 
-    @Option(names = "--device", description = "cpu or cuda (default: ${DEFAULT-VALUE}).", defaultValue = "cpu")
+    @Option(names = "--device", description = "auto, cpu or cuda (default: ${DEFAULT-VALUE}).", defaultValue = "auto")
     String device;
 
     @Option(names = "--title", description = "Overrides the title tag.")

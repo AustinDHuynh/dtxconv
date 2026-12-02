@@ -10,6 +10,8 @@ import soundfile as sf
 
 DRUMSEP = "MDX23C-DrumSep-aufr33-jarredou.ckpt"
 ADTOF_CLASSES = {35: "BD", 38: "SD", 47: "TT", 42: "HH", 49: "CY"}
+# Peaks above this are all returned with their strength; per-class thresholds are applied by the Java side.
+FLOOR = 0.08
 
 
 def log(msg):
@@ -18,7 +20,7 @@ def log(msg):
 
 def device(name):
     import torch
-    return "cuda" if name == "cuda" and torch.cuda.is_available() else "cpu"
+    return "cuda" if name in ("auto", "cuda") and torch.cuda.is_available() else "cpu"
 
 
 def split(a, model, stems):
@@ -64,16 +66,19 @@ def beats(a):
 
 def drums(a):
     from adtof_pytorch import transcribe_to_midi
-    from adtof_pytorch.post_processing import PeakPicker, FRAME_RNN_THRESHOLDS, LABELS_5
+    from adtof_pytorch.post_processing import PeakPicker, LABELS_5
     log("transcribing drums")
     pred = transcribe_to_midi(a.input, os.devnull, device=device(a.device), return_activations=True)
-    peaks = PeakPicker(thresholds=FRAME_RNN_THRESHOLDS, fps=100).pick(pred, labels=LABELS_5, label_offset=0)[0]
-    frames = pred[0]
+    picker = PeakPicker(thresholds=FLOOR, fps=100)
+    peaks = picker.pick(pred, labels=LABELS_5, label_offset=0)[0]
+    frames, proc = pred[0], picker.processors
     hits = []
     for col, pitch in enumerate(LABELS_5):
+        act = frames[:, col]
+        # Strength above the local average: the quantity ADTOF's own thresholds apply to.
+        rel = act - proc._moving_average(act, round(proc.pre_avg * 100), round(proc.post_avg * 100))
         for t in peaks.get(pitch, []):
-            strength = float(frames[min(len(frames) - 1, int(round(t * 100))), col])
-            hits.append({"t": float(t), "c": ADTOF_CLASSES[pitch], "p": strength})
+            hits.append({"t": float(t), "c": ADTOF_CLASSES[pitch], "p": float(rel[min(len(rel) - 1, int(round(t * 100)))])})
     hits.sort(key=lambda h: h["t"])
     return {"hits": hits}
 
