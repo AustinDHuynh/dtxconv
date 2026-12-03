@@ -66,10 +66,13 @@ public final class DtxWriter {
         out.addAll(wavDefs.getOrDefault(-1, List.of()));
         out.add("");
 
+        // DTXMania keeps a bar length until the next #xxx02 (unlike BMS), so every change is written, including back to 1.
+        int lastBeats = 4;
         for (int m = 0; m < map.measures(); m++) {
             out.addAll(wavDefs.getOrDefault(m, List.of()));
             int beats = map.beatsIn(m);
-            if (beats != 4) out.add("#%03d02: %s".formatted(m, BpmTrack.format(beats / 4.0, 4)));
+            if (beats != lastBeats) out.add("#%03d02: %s".formatted(m, BpmTrack.format(beats / 4.0, 4)));
+            lastBeats = beats;
             for (var e : measures.getOrDefault(m, Map.of()).entrySet())
                 out.add("#%03d%02X: %s".formatted(m, e.getKey(), e.getValue().render()));
         }

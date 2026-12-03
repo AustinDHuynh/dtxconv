@@ -41,7 +41,7 @@ class DtxWriterTest {
                 new Slice(new Note(Lane.HH, 6, 1, 3, 0), "0003.wav"));
         List<String> lines = write(dir, map(30), slices);
         assertTrue(lines.containsAll(List.of("#TITLE: Song", "#BPM: 120", "#WAV01: bgm.ogg", "#BGMWAV: 01",
-                "#00002: 1.5", "#00001: 01", "#PREIMAGE: jacket.jpg", "#BACKGROUND: jacket.jpg", "#00253: 01", "#00353: 02", "#WAV02: chips/0001.wav", "#WAV03: chips/0003.wav",
+                "#00002: 1.5", "#00102: 1", "#00001: 01", "#PREIMAGE: jacket.jpg", "#BACKGROUND: jacket.jpg", "#00253: 01", "#00353: 02", "#WAV02: chips/0001.wav", "#WAV03: chips/0003.wav",
                 "#00113: 02", "#00112: 0000000400000000", "#00111: 000300000000000000000000")));
     }
 
