@@ -89,7 +89,7 @@ final class Cymbals {
     }
 
     /** Splits crashes into two instruments when brightness/ring/position form two clearly separate groups. */
-    private List<Hit> crashes(double[] t) {
+    List<Hit> crashes(double[] t) {
         Audio crash = stems[CRASH];
         double[][] raw = new double[t.length][];
         for (int i = 0; i < t.length; i++) {

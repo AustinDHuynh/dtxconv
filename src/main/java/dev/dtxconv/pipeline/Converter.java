@@ -39,7 +39,8 @@ public final class Converter {
         Audio mix = Wav.read(a.mix);
         double[][] beats = a.beats();
         Stems stems = new Stems(a.stems);
-        List<Hit> hits = new LaneAssigner(stems).assign(a.hits());
+        LaneAssigner assigner = new LaneAssigner(stems);
+        List<Hit> hits = a.laneModel() ? assigner.direct(a.hits()) : assigner.assign(a.hits());
         TempoMap map = TempoMapBuilder.build(beats[0], beats[1], mix.seconds(), o.tempo());
         double phase = Quantizer.phaseError(hits, map);
         map = TempoMapBuilder.build(shift(beats[0], phase), shift(beats[1], phase), mix.seconds(), o.tempo());

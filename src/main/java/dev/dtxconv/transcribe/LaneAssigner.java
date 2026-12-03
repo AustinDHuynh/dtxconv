@@ -35,6 +35,21 @@ public final class LaneAssigner {
         return out;
     }
 
+    /** For hits already named by DTX lane (the trained model): only onset refinement and the left/right crash split. */
+    public List<Hit> direct(List<RawHit> raw) {
+        List<Hit> out = new ArrayList<>();
+        List<Double> crashes = new ArrayList<>();
+        for (RawHit h : raw) {
+            Lane lane = Lane.valueOf(h.cls());
+            double t = Onsets.refine(stems.get(lane.stem), h.t());
+            if (lane == Lane.CY) crashes.add(t);
+            else out.add(new Hit(t, lane));
+        }
+        out.addAll(new Cymbals(stems).crashes(crashes.stream().mapToDouble(Double::doubleValue).sorted().toArray()));
+        out.sort(Comparator.comparingDouble(Hit::time));
+        return out;
+    }
+
     private double[] times(List<RawHit> raw, String cls, String stem) {
         Audio a = stems.get(stem);
         return raw.stream().filter(h -> h.cls().equals(cls)).mapToDouble(h -> Onsets.refine(a, h.t())).sorted().toArray();

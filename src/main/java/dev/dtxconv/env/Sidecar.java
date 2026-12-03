@@ -51,11 +51,16 @@ public final class Sidecar {
         Proc.run(cmd);
     }
 
-    public JsonNode run(String stage, Path input, Path out) throws IOException {
+    public Path models() {
+        return home.resolve("models");
+    }
+
+    public JsonNode run(String stage, Path input, Path out, String... extra) throws IOException {
         List<String> cmd = new ArrayList<>(List.of(python().toString(), "-I", script().toString(), stage,
-                "--models", home.resolve("models").toString(), "--device", device));
+                "--models", models().toString(), "--device", device));
         if (input != null) cmd.addAll(List.of("--input", input.toString()));
         if (out != null) cmd.addAll(List.of("--out", out.toString()));
+        cmd.addAll(List.of(extra));
         String stdout = Proc.run(cmd).strip();
         return new ObjectMapper().readTree(stdout.substring(stdout.lastIndexOf('\n') + 1));
     }

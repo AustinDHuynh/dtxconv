@@ -26,6 +26,10 @@ final class ConvertCommand implements Callable<Integer> {
     @Option(names = "--device", description = "auto, cpu or cuda (default: ${DEFAULT-VALUE}).", defaultValue = "auto")
     String device;
 
+    @Option(names = "--detector", description = "auto (the trained lane model if installed, else ADTOF) or adtof (default: ${DEFAULT-VALUE}).",
+            defaultValue = "auto")
+    String detector;
+
     @Option(names = "--title", description = "Overrides the title tag.")
     String title;
 
@@ -39,7 +43,7 @@ final class ConvertCommand implements Callable<Integer> {
         String t = title != null ? title : probe.title() != null ? probe.title() : name;
         String a = artist != null ? artist : probe.artist() != null ? probe.artist() : "";
         Path home = Sidecar.defaultHome();
-        Analysis analysis = new Analysis(input, home, new Sidecar(home, device));
+        Analysis analysis = new Analysis(input, home, new Sidecar(home, device), detector);
         var options = new Converter.Options(out, tempo, t, a, probe.hasArt() ? input : null);
         Path dir = Converter.convert(options, analysis);
         System.out.println(dir.toAbsolutePath());
