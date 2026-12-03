@@ -167,6 +167,8 @@ def main():
     items = load_items(a.data, a.max_leak)
     train = [m for m in items if m["split"] == "train"]
     val = [m for m in items if m["split"] == "val"]
+    if not train or not val:
+        sys.exit(f"need train and validation songs, found {len(train)} and {len(val)}: prepare more songs or raise --max-leak")
     print(f"{len(train)} train / {len(val)} val songs, {sum(m['seconds'] for m in train) / 3600:.1f} h train audio")
     counts = np.bincount(np.concatenate([m["lanes"] for m in train]), minlength=len(LANES))
     weight = torch.tensor(np.clip(counts.mean() / np.maximum(counts, 1), 1, 10), dtype=torch.float32, device=dev)

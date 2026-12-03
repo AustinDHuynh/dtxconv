@@ -23,6 +23,7 @@ import render  # noqa: E402
 # Shares of songs held out: validation picks checkpoints and thresholds, test is only for eval.py.
 TEST, VAL = 0.10, 0.20
 DEMUCS = "htdemucs_ft.yaml"
+SKIPPED = "skipped.txt"  # marks a song that can never yield labels, so re-runs pass over it
 
 
 def home():
@@ -77,7 +78,11 @@ def prepare(sep, chart, song, out):
     t0 = time.time()
     accomp, drums, labels, dropped = render.render(chart)
     if len(labels) < 0.5 * len(chart.drums()):
-        print(f"  skipped: only {len(labels)} of {len(chart.drums())} drum chips make a sound", flush=True)
+        reason = f"only {len(labels)} of {len(chart.drums())} drum chips make a sound"
+        os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, SKIPPED), "w", encoding="utf-8") as f:
+            f.write(reason + "\n")
+        print(f"  skipped: {reason}", flush=True)
         return None
     mix = accomp + drums
     scale = min(1.0, 0.99 / (np.abs(mix).max() + 1e-9))
@@ -109,7 +114,7 @@ def main():
     sep, done = None, 0
     for song in sorted(os.listdir(a.songs)):
         folder, out = os.path.join(a.songs, song), os.path.join(a.out, song_id(song))
-        if not os.path.isdir(folder) or os.path.exists(os.path.join(out, "labels.json")):
+        if not os.path.isdir(folder) or any(os.path.exists(os.path.join(out, f)) for f in ("labels.json", SKIPPED)):
             continue
         chart = pick(folder)
         if chart is None:
@@ -118,9 +123,14 @@ def main():
         if sep is None:
             sep = dtxside.separator(os.path.join(home(), "models"), DEMUCS, "drums")
         try:
-            prepare(sep, chart, song, out)
+            meta = prepare(sep, chart, song, out)
         except Exception as e:
+            # A failed separation (e.g. out of GPU memory) can leave audio_separator to reload the full model bag,
+            # so start again from a fresh, drums-only separator. The song is retried on the next run.
             print(f"  failed: {e!r}", flush=True)
+            sep = None
+            continue
+        if meta is None:
             continue
         done += 1
         if a.limit and done >= a.limit:

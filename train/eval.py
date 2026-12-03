@@ -8,6 +8,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import dtx  # noqa: E402
+import render  # noqa: E402
 import score  # noqa: E402
 from prepare import home  # noqa: E402
 
@@ -37,7 +39,11 @@ def main():
         if r.returncode != 0:
             print(f"{d}: convert failed\n{r.stderr[-2000:]}", flush=True)
             continue
-        c, _ = score.score(m["chart"], os.path.join(r.stdout.strip().splitlines()[-1], "master.dtx"), a.window)
+        # Chips with no sound are not in mix.ogg, so no detector could find them.
+        chart = dtx.read(m["chart"])
+        bank = render.Bank(os.path.dirname(m["chart"]))
+        ref = [c for c in chart.drums() if render.audible(bank, chart, c)]
+        c, _ = score.score(ref, os.path.join(r.stdout.strip().splitlines()[-1], "master.dtx"), a.window)
         total += c
         ok = sum(v for (x, y), v in c.items() if x == y)
         refs = sum(v for (x, _), v in c.items() if x != score.MISS)

@@ -28,10 +28,12 @@ public final class Analysis {
     private final Sidecar sidecar;
     private final boolean laneModel;
 
-    /** {@code detector} is "adtof" to force ADTOF, or "auto" to use the trained lane model when it is installed. */
-    public Analysis(Path input, Path home, Sidecar sidecar, String detector) throws IOException {
+    /** AUTO uses the trained lane model when it is installed; ADTOF forces ADTOF and the lane heuristics. */
+    public enum Detector { AUTO, ADTOF }
+
+    public Analysis(Path input, Path home, Sidecar sidecar, Detector detector) throws IOException {
         this.sidecar = sidecar;
-        this.laneModel = !detector.equals("adtof") && Files.exists(sidecar.models().resolve(LANE_MODEL));
+        this.laneModel = detector == Detector.AUTO && Files.exists(sidecar.models().resolve(LANE_MODEL));
         this.work = home.resolve("work").resolve(hash(input));
         this.mix = work.resolve("mix.wav");
         this.stems = work.resolve("stems");
@@ -70,7 +72,8 @@ public final class Analysis {
         for (JsonNode h : j.path("hits")) {
             String cls = h.path("c").asText();
             double min = thresholds.has(cls) ? thresholds.get(cls).asDouble() : LaneAssigner.threshold(cls);
-            if (h.path("p").asDouble() >= min) out.add(new RawHit(h.path("t").asDouble(), cls));
+            double p = h.path("p").asDouble();
+            if (p >= min) out.add(new RawHit(h.path("t").asDouble(), cls, p));
         }
         return out;
     }

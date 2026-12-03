@@ -5,7 +5,7 @@ Converts an audio file into a **keysounded DTXMania drum chart**. Every chip pla
 Pipeline (everything runs locally):
 
 1. **Decode** the input with ffmpeg.
-2. **Separate the drums** with Demucs (htdemucs, or htdemucs_ft on GPU).
+2. **Separate the drums** with Demucs htdemucs_ft. Only its drums specialist runs, so it costs one model.
 3. **Split the kit** with DrumSep MDX23C into kick, snare, toms, hh, ride and crash.
 4. **Track beats and downbeats** with Beat This!, then build the tempo map: fixed BPM, or per-beat BPM when the tempo drifts.
 5. **Transcribe the drums** with ADTOF, then refine each lane with the DrumSep stems:

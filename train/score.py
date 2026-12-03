@@ -16,9 +16,9 @@ MERGE = {"LBD": "BD", "LC": "CY"}
 MISS = "-"
 
 
-def notes(chart, strict=False):
+def notes(chips, strict=False):
     lanes = collections.defaultdict(list)
-    for c in chart.drums():
+    for c in chips:
         lane = dtx.DRUMS[c.ch]
         lanes[lane if strict else MERGE.get(lane, lane)].append(c.t)
     return {k: sorted(v) for k, v in lanes.items()}
@@ -79,8 +79,9 @@ def confusion(ref, est, window=0.04):
     return out
 
 
-def score(ref_path, est_path, window=0.04, strict=False):
-    ref, est = notes(dtx.read(ref_path), strict), notes(dtx.read(est_path), strict)
+def score(ref_chips, est_path, window=0.04, strict=False):
+    """ref_chips: the reference chart's drum chips (callers may leave out ones that make no sound)."""
+    ref, est = notes(ref_chips, strict), notes(dtx.read(est_path).drums(), strict)
     d = offset(ref, est)
     return confusion(ref, {k: [t - d for t in v] for k, v in est.items()}, window), d
 
@@ -112,7 +113,7 @@ def main():
     p.add_argument("--window", type=float, default=0.04)
     p.add_argument("--strict", action="store_true", help="keep LBD/LC separate from BD/CY")
     a = p.parse_args()
-    c, d = score(a.ref, a.est, a.window, a.strict)
+    c, d = score(dtx.read(a.ref).drums(), a.est, a.window, a.strict)
     print(f"offset {d:.3f}s")
     report(c)
 

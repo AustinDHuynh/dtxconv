@@ -10,7 +10,15 @@ import java.util.Map;
 
 /** Turns 5-class detector hits (BD, SD, TT, HH, CY) into DTX lanes using the DrumSep stems. */
 public final class LaneAssigner {
-    public record RawHit(double t, String cls) {}
+    /** A detector peak; {@code p} is its strength above the local average. */
+    public record RawHit(double t, String cls, double p) {
+        public RawHit(double t, String cls) {
+            this(t, cls, 1);
+        }
+    }
+
+    /** Lane-model peaks closer than this on mutually exclusive lanes are one hit. */
+    static final double SAME_HIT = 0.03;
 
     /** ADTOF peak thresholds per class; its defaults except toms, which it under-reports. */
     static final Map<String, Double> THRESHOLD = Map.of("BD", 0.22, "SD", 0.24, "TT", 0.2, "HH", 0.22, "CY", 0.30);
@@ -39,7 +47,7 @@ public final class LaneAssigner {
     public List<Hit> direct(List<RawHit> raw) {
         List<Hit> out = new ArrayList<>();
         List<Double> crashes = new ArrayList<>();
-        for (RawHit h : raw) {
+        for (RawHit h : strongest(raw)) {
             Lane lane = Lane.valueOf(h.cls());
             double t = Onsets.refine(stems.get(lane.stem), h.t());
             if (lane == Lane.CY) crashes.add(t);
@@ -48,6 +56,32 @@ public final class LaneAssigner {
         out.addAll(new Cymbals(stems).crashes(crashes.stream().mapToDouble(Double::doubleValue).sorted().toArray()));
         out.sort(Comparator.comparingDouble(Hit::time));
         return out;
+    }
+
+    /**
+     * Each lane has its own output, so one stroke can fire several lanes that cannot sound together
+     * (closed and open hat, two toms, crash and ride); only the strongest of those is kept.
+     */
+    static List<RawHit> strongest(List<RawHit> raw) {
+        List<RawHit> sorted = raw.stream().sorted(Comparator.comparingDouble(RawHit::t)).toList();
+        List<RawHit> kept = new ArrayList<>();
+        for (RawHit h : sorted) {
+            int rival = -1;
+            for (int i = kept.size() - 1; i >= 0 && h.t() - kept.get(i).t() < SAME_HIT; i--)
+                if (family(kept.get(i).cls()).equals(family(h.cls()))) rival = i;
+            if (rival < 0) kept.add(h);
+            else if (h.p() > kept.get(rival).p()) kept.set(rival, h);
+        }
+        return kept;
+    }
+
+    private static String family(String lane) {
+        return switch (lane) {
+            case "HH", "HHO" -> "hat";
+            case "HT", "LT", "FT" -> "tom";
+            case "CY", "RD" -> "cymbal";
+            default -> lane;
+        };
     }
 
     private double[] times(List<RawHit> raw, String cls, String stem) {
