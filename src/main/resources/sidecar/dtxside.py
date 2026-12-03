@@ -12,6 +12,10 @@ DRUMSEP = "MDX23C-DrumSep-aufr33-jarredou.ckpt"
 ADTOF_CLASSES = {35: "BD", 38: "SD", 47: "TT", 42: "HH", 49: "CY"}
 # Peaks above this are all returned with their strength; per-class thresholds are applied by the Java side.
 FLOOR = 0.08
+CHECKPOINT = "dtxdrums.pt"
+LANES = ["HH", "HHO", "SD", "BD", "HT", "LT", "FT", "CY", "RD", "LP"]
+# Row of ADTOF's (BD, SD, TT, HH, CY) head that each lane's row starts from.
+ADTOF_ROW = {"BD": 0, "SD": 1, "HT": 2, "LT": 2, "FT": 2, "HH": 3, "HHO": 3, "LP": 3, "CY": 4, "RD": 4}
 
 
 def log(msg):
@@ -23,15 +27,20 @@ def device(name):
     return "cuda" if name in ("auto", "cuda") and torch.cuda.is_available() else "cpu"
 
 
-def split(a, model, stems):
+def separator(models, model, single=None):
     from audio_separator.separator import Separator
-    audio, rate = sf.read(a.input, dtype="float32", always_2d=True)
-    sep = Separator(log_level=logging.WARNING, model_file_dir=a.models, normalization_threshold=1.0,
-                    output_single_stem=stems[0] if len(stems) == 1 else None,
+    sep = Separator(log_level=logging.WARNING, model_file_dir=models, normalization_threshold=1.0,
+                    output_single_stem=single,
                     demucs_params={"segment_size": "Default", "shifts": 1, "overlap": 0.25, "segments_enabled": True},
                     mdxc_params={"segment_size": 256, "override_model_segment_size": False, "batch_size": None,
                                  "overlap": 2, "pitch_shift": 0})
     sep.load_model(model_filename=model)
+    return sep
+
+
+def split(a, model, stems):
+    audio, rate = sf.read(a.input, dtype="float32", always_2d=True)
+    sep = separator(a.models, model, stems[0] if len(stems) == 1 else None)
     log(f"separating with {model} on {sep.torch_device}")
     out = sep.separate_numpy(audio, rate)
     os.makedirs(a.out, exist_ok=True)
@@ -64,23 +73,55 @@ def beats(a):
     return {"beats": [float(x) for x in b], "downbeats": [float(x) for x in d]}
 
 
+def lane_model(from_adtof=True):
+    """ADTOF's Frame_RNN with a DTX-lane head; each lane row starts as its nearest ADTOF class."""
+    import torch
+    from adtof_pytorch import calculate_n_bins, create_frame_rnn_model, get_default_weights_path, load_pytorch_weights
+    m = create_frame_rnn_model(calculate_n_bins())
+    if from_adtof:
+        load_pytorch_weights(m, get_default_weights_path())
+    old = m.output_layer
+    m.output_layer = torch.nn.Linear(old.in_features, len(LANES))
+    rows = [ADTOF_ROW[lane] for lane in LANES]
+    with torch.no_grad():
+        m.output_layer.weight.copy_(old.weight[rows])
+        m.output_layer.bias.copy_(old.bias[rows])
+    return m
+
+
+def peaks(frames, names):
+    """Every activation peak above FLOOR, with its strength above the local average (what thresholds apply to)."""
+    from adtof_pytorch.post_processing import PeakPicker
+    picker = PeakPicker(thresholds=FLOOR, fps=100)
+    found, proc = picker.pick(frames, labels=list(range(len(names))))[0], picker.processors
+    hits = []
+    for col, name in enumerate(names):
+        act = frames[:, col]
+        rel = act - proc._moving_average(act, round(proc.pre_avg * 100), round(proc.post_avg * 100))
+        for t in found[col]:
+            hits.append({"t": float(t), "c": name, "p": float(rel[min(len(rel) - 1, int(round(t * 100)))])})
+    hits.sort(key=lambda h: h["t"])
+    return hits
+
+
 def drums(a):
+    ckpt = os.path.join(a.models, CHECKPOINT)
+    if a.model != "adtof" and os.path.exists(ckpt):
+        import torch
+        from adtof_pytorch import load_audio_for_model
+        log("transcribing drums (dtx lanes)")
+        state = torch.load(ckpt, map_location="cpu")
+        m = lane_model(False)
+        m.load_state_dict(state["state_dict"])
+        m.to(device(a.device)).eval()
+        with torch.no_grad():
+            frames = m(load_audio_for_model(a.input).to(device(a.device)))[0].cpu().numpy()
+        return {"hits": peaks(frames, state["lanes"]), "thresholds": state["thresholds"]}
     from adtof_pytorch import transcribe_to_midi
-    from adtof_pytorch.post_processing import PeakPicker, LABELS_5
+    from adtof_pytorch.post_processing import LABELS_5
     log("transcribing drums")
     pred = transcribe_to_midi(a.input, os.devnull, device=device(a.device), return_activations=True)
-    picker = PeakPicker(thresholds=FLOOR, fps=100)
-    peaks = picker.pick(pred, labels=LABELS_5, label_offset=0)[0]
-    frames, proc = pred[0], picker.processors
-    hits = []
-    for col, pitch in enumerate(LABELS_5):
-        act = frames[:, col]
-        # Strength above the local average: the quantity ADTOF's own thresholds apply to.
-        rel = act - proc._moving_average(act, round(proc.pre_avg * 100), round(proc.post_avg * 100))
-        for t in peaks.get(pitch, []):
-            hits.append({"t": float(t), "c": ADTOF_CLASSES[pitch], "p": float(rel[min(len(rel) - 1, int(round(t * 100)))])})
-    hits.sort(key=lambda h: h["t"])
-    return {"hits": hits}
+    return {"hits": peaks(pred[0], [ADTOF_CLASSES[p] for p in LABELS_5])}
 
 
 def main():

@@ -22,4 +22,11 @@ class LeftFootTest {
                 .sorted(Comparator.comparingDouble(Note::onset)).map(Note::lane).toList();
         assertEquals(List.of(Lane.BD, Lane.BD, Lane.LBD, Lane.BD, Lane.LBD, Lane.BD, Lane.LBD), lanes);
     }
+
+    @Test
+    void keepsKicksOnTheRightWhileTheHatPedalPlays() {
+        List<Note> in = List.of(kick(2.0), kick(2.08), new Note(Lane.LP, 0, 0, 1, 2.1));
+        List<Lane> lanes = LeftFoot.alternate(in).stream().filter(n -> n.lane() != Lane.LP).map(Note::lane).toList();
+        assertEquals(List.of(Lane.BD, Lane.BD), lanes);
+    }
 }

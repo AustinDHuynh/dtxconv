@@ -22,11 +22,16 @@ import java.util.List;
 public final class Analysis {
     private static final ObjectMapper JSON = new ObjectMapper();
 
+    static final String LANE_MODEL = "dtxdrums.pt";
+
     public final Path work, mix, stems;
     private final Sidecar sidecar;
+    private final boolean laneModel;
 
-    public Analysis(Path input, Path home, Sidecar sidecar) throws IOException {
+    /** {@code detector} is "adtof" to force ADTOF, or "auto" to use the trained lane model when it is installed. */
+    public Analysis(Path input, Path home, Sidecar sidecar, String detector) throws IOException {
         this.sidecar = sidecar;
+        this.laneModel = !detector.equals("adtof") && Files.exists(sidecar.models().resolve(LANE_MODEL));
         this.work = home.resolve("work").resolve(hash(input));
         this.mix = work.resolve("mix.wav");
         this.stems = work.resolve("stems");
@@ -50,12 +55,22 @@ public final class Analysis {
         return new double[][]{doubles(j.path("beats")), doubles(j.path("downbeats"))};
     }
 
+    /** True when hits come from the trained lane model ({@code dtxdrums.pt}) and name DTX lanes, not ADTOF classes. */
+    public boolean laneModel() {
+        return laneModel;
+    }
+
     public List<RawHit> hits() throws IOException {
-        JsonNode j = cached("hits-all.json", "Transcribing drums (ADTOF)", () -> sidecar.run("drums", stems.resolve("drums.wav"), null));
+        String file = laneModel ? "hits-dtx-" + hash(sidecar.models().resolve(LANE_MODEL)).substring(0, 8) + ".json" : "hits-all.json";
+        String label = laneModel ? "Transcribing drums (lane model)" : "Transcribing drums (ADTOF)";
+        JsonNode j = cached(file, label, () -> sidecar.run("drums", stems.resolve("drums.wav"), null,
+                "--model", laneModel ? "auto" : "adtof"));
+        JsonNode thresholds = j.path("thresholds");
         List<RawHit> out = new ArrayList<>();
         for (JsonNode h : j.path("hits")) {
             String cls = h.path("c").asText();
-            if (h.path("p").asDouble() >= LaneAssigner.threshold(cls)) out.add(new RawHit(h.path("t").asDouble(), cls));
+            double min = thresholds.has(cls) ? thresholds.get(cls).asDouble() : LaneAssigner.threshold(cls);
+            if (h.path("p").asDouble() >= min) out.add(new RawHit(h.path("t").asDouble(), cls));
         }
         return out;
     }
