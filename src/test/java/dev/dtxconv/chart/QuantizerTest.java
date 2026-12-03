@@ -38,4 +38,10 @@ class QuantizerTest {
         assertEquals(3, notes.size());
         assertEquals(Lane.HH, notes.getFirst().lane());
     }
+
+    @Test
+    void keepsHatPedalWithAHandStroke() {
+        List<Note> notes = Quantizer.quantize(List.of(new Hit(5.0, Lane.HH), new Hit(5.002, Lane.LP)), map());
+        assertEquals(List.of(Lane.HH, Lane.LP), notes.stream().map(Note::lane).toList());
+    }
 }

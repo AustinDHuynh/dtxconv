@@ -93,4 +93,12 @@ class LaneHeuristicsTest {
         for (int i = 6; i < 10; i++) assertEquals(Lane.RD, hits.get(i).lane(), "ride " + i);
         for (int i = 10; i < 18; i++) assertEquals(i % 2 == 0 ? Lane.LC : Lane.CY, hits.get(i).lane(), "crash " + i);
     }
+
+    @Test
+    void laneModelKeepsTheStrongestOfExclusiveLanes() {
+        List<RawHit> kept = LaneAssigner.strongest(List.of(new RawHit(1.0, "HH", 0.25), new RawHit(1.01, "HHO", 0.6),
+                new RawHit(1.0, "BD", 0.5), new RawHit(2.0, "CY", 0.7), new RawHit(2.0, "RD", 0.3),
+                new RawHit(3.0, "HT", 0.4), new RawHit(3.1, "LT", 0.4)));
+        assertEquals(List.of("BD", "CY", "HHO", "HT", "LT"), kept.stream().map(RawHit::cls).sorted().toList());
+    }
 }

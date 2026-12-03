@@ -2,6 +2,7 @@ package dev.dtxconv.chart;
 
 import dev.dtxconv.rhythm.TempoMap;
 import dev.dtxconv.transcribe.Hit;
+import dev.dtxconv.transcribe.Lane;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -26,11 +27,13 @@ public final class Quantizer {
         Set<String> taken = new HashSet<>();
         List<Note> notes = new ArrayList<>();
         for (Hit h : sorted) {
-            Double prev = lastOnset.get(h.lane().stem);
+            // The hat pedal shares the hh stem with the hands, but it is another limb and can sound with them.
+            String source = h.lane() == Lane.LP ? "pedal" : h.lane().stem;
+            Double prev = lastOnset.get(source);
             if (prev != null && h.time() - prev < MIN_STEM_GAP) continue;
             Note n = snap(h, map);
             if (!taken.add(n.lane().pad() + "@" + n.position())) continue;
-            lastOnset.put(h.lane().stem, h.time());
+            lastOnset.put(source, h.time());
             notes.add(n);
         }
         return notes;

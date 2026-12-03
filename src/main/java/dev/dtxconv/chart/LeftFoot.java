@@ -20,11 +20,13 @@ public final class LeftFoot {
         for (int i = 0; i < kicks.size(); ) {
             int j = i + 1;
             while (j < kicks.size() && kicks.get(j).onset() - kicks.get(j - 1).onset() < MAX_GAP) j++;
+            boolean lastLeft = true; // so each run starts on the right foot
             for (int k = i; k < j; k++) {
                 Note n = kicks.get(k);
-                // The left foot is busy on the hi-hat pedal.
+                // The left foot is busy on the hi-hat pedal; the alternation then continues from the right foot.
                 boolean busy = java.util.Arrays.stream(pedal).anyMatch(p -> Math.abs(p - n.onset()) < MAX_GAP);
-                boolean left = j - i >= MIN_RUN && (k - i) % 2 == 1 && !busy;
+                boolean left = j - i >= MIN_RUN && !lastLeft && !busy;
+                lastLeft = left;
                 out.add(left ? new Note(Lane.LBD, n.beat(), n.num(), n.den(), n.onset()) : n);
             }
             i = j;

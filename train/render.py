@@ -53,6 +53,11 @@ def gains(chart, chip):
     return vol * min(1, (100 - pan) / 100), vol * min(1, (100 + pan) / 100)
 
 
+def audible(bank, chart, chip):
+    """Whether the chip makes a sound: its sample exists, is not silent, and its volume is above zero."""
+    return bank.get(chip.wav)[0] is not None and max(gains(chart, chip)) > 0
+
+
 def render(chart):
     """Returns (accomp, drums, labels, dropped): two stereo buses, [(t, lane)] and the number of chips left out."""
     bank = Bank(os.path.dirname(chart.path))
@@ -64,11 +69,11 @@ def render(chart):
         if not drum and c.ch != 0x01 and c.wav in drum_wavs:
             dropped += 1  # an unplayable chip using a drum sample would be heard but not labelled
             continue
-        y, onset = bank.get(c.wav)
-        g = gains(chart, c)
-        if y is None or max(g) <= 0:
+        if not audible(bank, chart, c):
             dropped += drum
             continue
+        y, onset = bank.get(c.wav)
+        g = gains(chart, c)
         end = None
         if c.ch == 0x18:
             nxt = next((t for t in closers if t > c.t), None)

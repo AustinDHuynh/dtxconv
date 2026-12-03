@@ -28,7 +28,7 @@ final class ConvertCommand implements Callable<Integer> {
 
     @Option(names = "--detector", description = "auto (the trained lane model if installed, else ADTOF) or adtof (default: ${DEFAULT-VALUE}).",
             defaultValue = "auto")
-    String detector;
+    Analysis.Detector detector;
 
     @Option(names = "--title", description = "Overrides the title tag.")
     String title;

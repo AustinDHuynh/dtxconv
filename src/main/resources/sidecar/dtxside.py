@@ -69,7 +69,9 @@ def split(a, model, stems):
 
 
 def separate(a):
-    model = a.model if a.model != "auto" else "htdemucs_ft.yaml" if device(a.device) == "cuda" else "htdemucs.yaml"
+    # htdemucs_ft costs one model here (only its drums specialist runs), so CPU and GPU use the same separation,
+    # which is also what the lane model was trained on.
+    model = a.model if a.model != "auto" else "htdemucs_ft.yaml"
     return split(a, model, ["drums"])
 
 
