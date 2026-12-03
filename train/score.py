@@ -86,7 +86,7 @@ def score(ref_path, est_path, window=0.04, strict=False):
 
 
 def report(c, out=sys.stdout):
-    lanes = sorted({a for a, _ in c} | {b for _, b in c} - {MISS})
+    lanes = sorted(({a for a, _ in c} | {b for _, b in c}) - {MISS})
     tp_all = sum(c[(l, l)] for l in lanes)
     n_ref = sum(v for (a, _), v in c.items() if a != MISS)
     n_est = sum(v for (_, b), v in c.items() if b != MISS)

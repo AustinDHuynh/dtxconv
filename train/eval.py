@@ -11,7 +11,9 @@ sys.path.insert(0, HERE)
 import score  # noqa: E402
 from prepare import home  # noqa: E402
 
-BIN = os.path.join(HERE, "..", "build", "install", "dtxconv", "bin", "dtxconv" + (".bat" if os.name == "nt" else ""))
+# Java is run directly: on Windows, the .bat launcher mangles arguments when its own path contains spaces.
+LIB = os.path.join(HERE, "..", "build", "install", "dtxconv", "lib")
+DTXCONV = ["java", "-Xmx4g", "-cp", os.path.join(LIB, "*"), "dev.dtxconv.cli.Main"]
 
 
 def main():
@@ -30,7 +32,7 @@ def main():
             continue
         with open(meta, encoding="utf-8") as f:
             m = json.load(f)
-        r = subprocess.run([BIN, "convert", mix, "-o", out_root, "--title", d, "--artist", "", "--detector", a.detector],
+        r = subprocess.run([*DTXCONV, "convert", mix, "-o", out_root, "--title", d, "--artist", "", "--detector", a.detector],
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode != 0:
             print(f"{d}: convert failed\n{r.stderr[-2000:]}", flush=True)
