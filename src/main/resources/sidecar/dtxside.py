@@ -35,6 +35,17 @@ def separator(models, model, single=None):
                     mdxc_params={"segment_size": 256, "override_model_segment_size": False, "batch_size": None,
                                  "overlap": 2, "pitch_shift": 0})
     sep.load_model(model_filename=model)
+    inst = sep.model_instance
+    if single and hasattr(inst, "_ensure_model_loaded"):
+        inst._ensure_model_loaded()
+        bag = inst.demucs_model_instance
+        # htdemucs_ft is one specialist per source with one-hot weights: for a single stem, the others add nothing.
+        k = bag.sources.index(single) if single in getattr(bag, "sources", []) else -1
+        rows = [i for i, w in enumerate(getattr(bag, "weights", None) or []) if list(w).count(0) == len(w) - 1 and w[k]]
+        if hasattr(bag, "models") and k >= 0 and rows:
+            import torch
+            bag.models = torch.nn.ModuleList([bag.models[rows[0]]])
+            bag.weights = [[1.0] * len(bag.sources)]
     return sep
 
 

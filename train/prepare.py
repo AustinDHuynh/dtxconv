@@ -76,6 +76,9 @@ def ogg(path, mono):
 def prepare(sep, chart, song, out):
     t0 = time.time()
     accomp, drums, labels, dropped = render.render(chart)
+    if len(labels) < 0.5 * len(chart.drums()):
+        print(f"  skipped: only {len(labels)} of {len(chart.drums())} drum chips make a sound", flush=True)
+        return None
     mix = accomp + drums
     scale = min(1.0, 0.99 / (np.abs(mix).max() + 1e-9))
     mix, accomp, drums = mix * scale, accomp * scale, drums * scale
