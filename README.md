@@ -19,7 +19,7 @@ Pipeline (everything runs locally):
    - **Left bass drum:** runs of kicks less than 110 ms apart alternate between the right and left pedal, as hand-made charts do.
    - **High, low and floor tom:** groups of body pitch (measured 30–200 ms after the hit) and stereo position.
    - **Left or right crash:** two groups of brightness, ring time and stereo position. The split is used only when the groups are clearly separate.
-6. **Quantize** each note to the 1/16, triplet or 1/32 grid. The beat grid is first shifted to line up with the drum attacks.
+6. **Quantize** each note to the 1/16, triplet or 1/32 grid. The beat grid is first shifted to line up with the drum attacks. A drummer has two hands, so no more than two hand pads may sound on one grid position or within 60 ms. The least confident extra hit is dropped, and its sound stays in the BGM.
 7. **Mark fill-ins (channel 53):** a fill is a tom or snare run where the hi-hat or ride stops, ending in a crash on the next downbeat.
 8. **Choose the preview:** the loudest, densest 20 seconds that start on a bar line.
 9. **Slice keysounds.** The slices cover each stem back to back, and every slice is subtracted from the BGM, so BGM plus all chips reproduces the original mix.
@@ -58,6 +58,7 @@ On 54 held-out songs (462 charts in all), the lane model reaches 0.939 lane accu
 ### Notes
 
 - **Measure 000** is a lead-in of at least 2 s. The BGM is delayed to line up with it.
+- **Keysounds are at least 100 ms long,** padded with silence. DTXMania panics when it seeks past the end of a shorter clip, which happens when a chip is triggered a few milliseconds late.
 - **Charts over 1294 keysounds** redefine `#WAVzz` slots before the measures that use them (DTXMania's "infinite definition").
 
 ## License and credits
