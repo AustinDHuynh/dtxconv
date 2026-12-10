@@ -48,6 +48,8 @@ The scripts run with the sidecar venv: `PY=%LOCALAPPDATA%/dtxconv/venv/Scripts/p
 2. `$PY -I train/train.py` starts from ADTOF's weights and keeps the best epoch by validation F1. It then tunes per-lane thresholds on the validation songs and writes `dtxdrums.pt`. Logs go to `train/runs/`.
 3. `$PY -I train/eval.py --detector adtof|auto` converts the test songs and scores each one against its hand-made chart, with per-lane F1 and a lane confusion table. `train/score.py ref.dtx out.dtx` scores a single pair.
 
+On 54 held-out songs (462 charts in all), the lane model reaches 0.939 lane accuracy (time-matched notes on the right lane) and 0.876 note F1 at ±40 ms. Stock ADTOF with the stem heuristics reaches 0.853 and 0.776. Toms are the weakest lanes, at about 0.5 F1 each.
+
 ### Notes
 
 - **Measure 000** is a lead-in of at least 2 s. The BGM is delayed to line up with it.

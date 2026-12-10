@@ -106,7 +106,7 @@ def prepare(sep, chart, song, out):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--songs", default=os.path.expanduser("~/Documents/dtxmania-4.19.0/FavorDTX"))
+    p.add_argument("--songs", required=True, help="folder of DTX song folders")
     p.add_argument("--out", default=os.path.join(home(), "dataset"))
     p.add_argument("--limit", type=int, default=0, help="stop after this many new items")
     a = p.parse_args()
