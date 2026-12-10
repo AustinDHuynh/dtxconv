@@ -22,6 +22,8 @@ public final class Slicer {
     public static final double PRE = 0.005;
     static final double FADE = 0.002;
     static final float SILENCE = 1e-3f;
+    /** Slices are padded with silence to this length: DTXMania panics when it seeks past the end of a shorter clip. */
+    static final double MIN_LENGTH = 0.1;
 
     private final Audio bgm;
     private final Path dir;
@@ -69,7 +71,7 @@ public final class Slicer {
                 if (Math.abs(ch[c][j]) > SILENCE) last = Math.max(last, j);
             }
         }
-        int keep = Math.max(Math.min(len, x), last + 1);
+        int keep = Math.max((int) Math.round(MIN_LENGTH * stem.rate()), last + 1);
         float[][] trimmed = new float[ch.length][];
         for (int c = 0; c < ch.length; c++) trimmed[c] = java.util.Arrays.copyOf(ch[c], keep);
         return new Audio(trimmed, stem.rate());

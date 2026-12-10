@@ -40,4 +40,13 @@ class SlicerTest {
         for (int c = 0; c < 2; c++)
             for (int i = 0; i < n; i++) assertEquals(original.ch()[c][i], mix.ch()[c][i], 1e-4, "frame " + i);
     }
+
+    @Test
+    void padsSilentSlices(@TempDir Path dir) throws Exception {
+        int rate = 8000;
+        Audio stem = Audio.silent(2, rate * 2, rate);
+        List<Slicer.Slice> slices = new Slicer(Audio.silent(2, rate * 2, rate), dir)
+                .cut(stem, List.of(new Note(Lane.CY, 0, 0, 1, 0.5), new Note(Lane.CY, 0, 1, 4, 0.502)));
+        for (Slicer.Slice s : slices) assertTrue(Wav.read(dir.resolve(s.file())).seconds() >= Slicer.MIN_LENGTH - 1e-3);
+    }
 }
