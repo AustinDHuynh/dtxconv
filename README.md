@@ -2,6 +2,11 @@
 
 Converts an audio file into a **keysounded DTXMania drum chart**. Every chip plays the real drum hit sliced from the song, and missed notes are silent.
 
+  
+*Motherlode* by Kevin MacLeod, converted with no manual edits.
+
+https://github.com/user-attachments/assets/abeedb6b-5a79-4c07-89c1-d1b5ab441591
+
 Pipeline (everything runs locally):
 
 1. **Decode** the input with ffmpeg.
@@ -67,3 +72,5 @@ dtxconv's code is under the [MIT License](LICENSE). The models it downloads keep
   - M. Zehren, M. Alunno and P. Bientinesi, "High-Quality and Reproducible Automatic Drum Transcription from Crowdsourced Data," Signals 4(4), 2023.
 
 The lane model (`dtxdrums.pt`) is fine-tuned from ADTOF's weights and is not distributed. Any copy of it falls under CC BY-NC-SA 4.0. The `Features` class in `train/train.py` reproduces ADTOF's input spectrogram and is covered by the same license.
+
+The demo uses "Motherlode" by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
