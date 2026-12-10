@@ -44,7 +44,7 @@ ADTOF only gives 5 classes. `train/` fine-tunes it to the 10 DTX lanes (HH, HHO,
 
 The scripts run with the sidecar venv: `PY=%LOCALAPPDATA%/dtxconv/venv/Scripts/python.exe`.
 
-1. `$PY -I train/prepare.py --songs <folder of DTX song folders>` takes one chart per song. It renders the chart's BGM and chips, runs Demucs on the mix, and stores the drum stem and labels in `%LOCALAPPDATA%/dtxconv/dataset`. It resumes where it left off. Songs are split by name: 80% train, 10% validation, 10% test.
+1. `$PY -I train/prepare.py --songs <folder of DTX song folders>` takes one chart per song. It renders the chart's BGM and chips, runs Demucs on the mix, and stores the drum stem and labels in `%LOCALAPPDATA%/dtxconv/dataset`. It resumes where it left off. Songs are split by name: 80% train, 10% validation, 10% test. ffmpeg can't read the BandJAM `.xa` samples of GITADORA ports. Decode them first to `<name>.xa.wav` beside each file, for example with [bjxa](https://github.com/dridi/bjxa). Otherwise those songs are skipped.
 2. `$PY -I train/train.py` starts from ADTOF's weights and keeps the best epoch by validation F1. It then tunes per-lane thresholds on the validation songs and writes `dtxdrums.pt`. Logs go to `train/runs/`.
 3. `$PY -I train/eval.py --detector adtof|auto` converts the test songs and scores each one against its hand-made chart, with per-lane F1 and a lane confusion table. `train/score.py ref.dtx out.dtx` scores a single pair.
 

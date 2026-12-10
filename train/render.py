@@ -35,6 +35,8 @@ class Bank:
     def get(self, name):
         if name not in self.cache:
             path = os.path.join(self.folder, name) if name else ""
+            if path.lower().endswith(".xa") and os.path.isfile(path + ".wav"):
+                path += ".wav"  # BandJAM XA, which ffmpeg can't read, decoded beforehand to a WAV beside it
             y = None
             if os.path.isfile(path):
                 try:
