@@ -25,12 +25,15 @@ def notes(chips, strict=False):
 
 
 def offset(ref, est, lo=-2.0, hi=10.0, bin=0.002):
-    """The shift d that makes est - d line up with ref, from a histogram of pairwise differences."""
-    r = sorted(t for v in ref.values() for t in v)
+    """The shift d that makes est - d line up with ref, from a histogram of same-lane pairwise differences.
+
+    Pairs across lanes would let a steady groove line up half a beat off (kicks on snares, hats on hats)."""
     hist = collections.Counter()
-    for t in (t for v in est.values() for t in v):
-        for x in r[bisect.bisect_left(r, t - hi):bisect.bisect_right(r, t - lo)]:
-            hist[round((t - x) / bin)] += 1
+    for lane, ts in est.items():
+        r = ref.get(lane, [])
+        for t in ts:
+            for x in r[bisect.bisect_left(r, t - hi):bisect.bisect_right(r, t - lo)]:
+                hist[round((t - x) / bin)] += 1
     if not hist:
         return 0.0
     best = max(hist, key=lambda k: hist[k - 1] + hist[k] + hist[k + 1])
