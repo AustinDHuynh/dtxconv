@@ -8,6 +8,6 @@ import picocli.CommandLine.Command;
         subcommands = {ConvertCommand.class, SetupCommand.class})
 public final class Main {
     public static void main(String[] args) {
-        System.exit(new CommandLine(new Main()).setCaseInsensitiveEnumValuesAllowed(true).execute(args));
+        System.exit(new CommandLine(new Main()).setCaseInsensitiveEnumValuesAllowed(true).execute(WindowsArgs.recover(args)));
     }
 }

@@ -15,7 +15,7 @@ from prepare import home  # noqa: E402
 
 # Java is run directly: on Windows, the .bat launcher mangles arguments when its own path contains spaces.
 LIB = os.path.join(HERE, "..", "build", "install", "dtxconv", "lib")
-DTXCONV = ["java", "-Xmx4g", "-cp", os.path.join(LIB, "*"), "dev.dtxconv.cli.Main"]
+DTXCONV = ["java", "-Xmx4g", "--enable-native-access=ALL-UNNAMED", "-cp", os.path.join(LIB, "*"), "dev.dtxconv.cli.Main"]
 
 
 def main():

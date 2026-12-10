@@ -19,7 +19,7 @@ dependencies {
 application {
     mainClass = "dev.dtxconv.cli.Main"
     applicationName = "dtxconv"
-    applicationDefaultJvmArgs = listOf("-Xmx4g")
+    applicationDefaultJvmArgs = listOf("-Xmx4g", "--enable-native-access=ALL-UNNAMED")
 }
 
 tasks.test {
