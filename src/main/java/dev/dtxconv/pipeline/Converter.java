@@ -5,6 +5,7 @@ import dev.dtxconv.audio.Stems;
 import dev.dtxconv.audio.Wav;
 import dev.dtxconv.chart.Difficulty;
 import dev.dtxconv.chart.Fills;
+import dev.dtxconv.chart.Hands;
 import dev.dtxconv.chart.LeftFoot;
 import dev.dtxconv.chart.Note;
 import dev.dtxconv.chart.Quantizer;
@@ -44,7 +45,8 @@ public final class Converter {
         TempoMap map = TempoMapBuilder.build(beats[0], beats[1], mix.seconds(), o.tempo());
         double phase = Quantizer.phaseError(hits, map);
         map = TempoMapBuilder.build(shift(beats[0], phase), shift(beats[1], phase), mix.seconds(), o.tempo());
-        List<Note> notes = LeftFoot.alternate(Quantizer.quantize(hits, map));
+        Hands.Result hands = Hands.limit(hits, map);
+        List<Note> notes = LeftFoot.alternate(Quantizer.quantize(hands.played(), map));
         List<Fills.Fill> fills = Fills.detect(notes, map);
         double previewStart = Preview.start(mix, notes, map);
 
@@ -59,7 +61,9 @@ public final class Converter {
         List<Slicer.Slice> slices = new ArrayList<>();
         Map<String, List<Note>> byStem = notes.stream().collect(Collectors.groupingBy(n -> n.lane().stem));
         for (var e : byStem.entrySet()) {
-            slices.addAll(slicer.cut(stems.get(e.getKey()), e.getValue()));
+            // A dropped hit ends the slice before it, so its sound stays in the BGM.
+            double[] cuts = hands.dropped().stream().filter(h -> h.lane().stem.equals(e.getKey())).mapToDouble(Hit::time).toArray();
+            slices.addAll(slicer.cut(stems.get(e.getKey()), e.getValue(), cuts));
             stems.release(e.getKey());
         }
 
@@ -78,6 +82,7 @@ public final class Converter {
         DtxWriter.write(dir.resolve("master.dtx"), meta, map, slices, fills);
         DtxWriter.writeSetDef(dir, o.title(), "master.dtx");
         report(map, notes, meta.dlevel());
+        if (!hands.dropped().isEmpty()) System.err.printf("  dropped %d hits that needed a third hand%n", hands.dropped().size());
         System.err.printf("  fills: %d, preview at %.1fs, art: %s%n", fills.size(), previewStart, o.art() != null ? "embedded" : "none");
         return dir;
     }

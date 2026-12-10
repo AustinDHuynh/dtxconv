@@ -10,8 +10,12 @@ import java.util.Map;
 
 /** Turns 5-class detector hits (BD, SD, TT, HH, CY) into DTX lanes using the DrumSep stems. */
 public final class LaneAssigner {
-    /** A detector peak; {@code p} is its strength above the local average. */
-    public record RawHit(double t, String cls, double p) {
+    /** A detector peak; {@code p} is its strength above the local average, {@code strength} that over its class's threshold. */
+    public record RawHit(double t, String cls, double p, double strength) {
+        public RawHit(double t, String cls, double p) {
+            this(t, cls, p, 1);
+        }
+
         public RawHit(double t, String cls) {
             this(t, cls, 1);
         }
@@ -46,14 +50,16 @@ public final class LaneAssigner {
     /** For hits already named by DTX lane (the trained model): only onset refinement and the left/right crash split. */
     public List<Hit> direct(List<RawHit> raw) {
         List<Hit> out = new ArrayList<>();
-        List<Double> crashes = new ArrayList<>();
+        List<RawHit> crashes = new ArrayList<>();
         for (RawHit h : strongest(raw)) {
             Lane lane = Lane.valueOf(h.cls());
             double t = Onsets.refine(stems.get(lane.stem), h.t());
-            if (lane == Lane.CY) crashes.add(t);
-            else out.add(new Hit(t, lane));
+            if (lane == Lane.CY) crashes.add(new RawHit(t, h.cls(), h.p(), h.strength()));
+            else out.add(new Hit(t, lane, h.strength()));
         }
-        out.addAll(new Cymbals(stems).crashes(crashes.stream().mapToDouble(Double::doubleValue).sorted().toArray()));
+        crashes.sort(Comparator.comparingDouble(RawHit::t));
+        List<Hit> sides = new Cymbals(stems).crashes(crashes.stream().mapToDouble(RawHit::t).toArray());
+        for (int i = 0; i < sides.size(); i++) out.add(new Hit(sides.get(i).time(), sides.get(i).lane(), crashes.get(i).strength()));
         out.sort(Comparator.comparingDouble(Hit::time));
         return out;
     }

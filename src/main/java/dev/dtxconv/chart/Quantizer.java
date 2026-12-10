@@ -16,7 +16,7 @@ public final class Quantizer {
     /** Subdivisions per beat in order of preference, with the timing error (s) each may absorb. */
     static final int[] GRIDS = {4, 3, 8, 6};
     static final double[] TOLERANCE = {0.015, 0.015, 0.010, 0.010};
-    static final double MIN_STEM_GAP = 0.012;
+    public static final double MIN_STEM_GAP = 0.012;
 
     private Quantizer() {}
 

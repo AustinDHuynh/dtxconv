@@ -73,7 +73,7 @@ public final class Analysis {
             String cls = h.path("c").asText();
             double min = thresholds.has(cls) ? thresholds.get(cls).asDouble() : LaneAssigner.threshold(cls);
             double p = h.path("p").asDouble();
-            if (p >= min) out.add(new RawHit(h.path("t").asDouble(), cls, p));
+            if (p >= min) out.add(new RawHit(h.path("t").asDouble(), cls, p, p / min));
         }
         return out;
     }

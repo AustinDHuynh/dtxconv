@@ -3,6 +3,7 @@ package dev.dtxconv.keysound;
 import dev.dtxconv.audio.Audio;
 import dev.dtxconv.audio.Wav;
 import dev.dtxconv.chart.Note;
+import dev.dtxconv.chart.Quantizer;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -32,6 +33,11 @@ public final class Slicer {
     }
 
     public List<Slice> cut(Audio stem, List<Note> notes) throws IOException {
+        return cut(stem, notes, new double[0]);
+    }
+
+    /** {@code cuts} are onsets of unplayed hits: a slice ends there, leaving that sound in the BGM. */
+    public List<Slice> cut(Audio stem, List<Note> notes, double[] cuts) throws IOException {
         List<Note> sorted = new ArrayList<>(notes);
         sorted.sort(Comparator.comparingDouble(Note::onset));
         int x = Math.max(1, (int) Math.round(FADE * stem.rate()));
@@ -41,6 +47,7 @@ public final class Slicer {
             int s = stem.frameAt(n.onset() - PRE);
             int e = Math.min(stem.frameAt(n.onset() - PRE + n.lane().maxSlice), stem.frames());
             if (i + 1 < sorted.size()) e = Math.min(e, stem.frameAt(sorted.get(i + 1).onset() - PRE));
+            for (double c : cuts) if (c > n.onset() + Quantizer.MIN_STEM_GAP) e = Math.min(e, stem.frameAt(c - PRE));
             Audio slice = window(stem, s, e, x);
             subtract(slice, s);
             String name = "%04d.wav".formatted(++count);
