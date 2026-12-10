@@ -54,3 +54,16 @@ On 54 held-out songs (462 charts in all), the lane model reaches 0.939 lane accu
 
 - **Measure 000** is a lead-in of at least 2 s. The BGM is delayed to line up with it.
 - **Charts over 1294 keysounds** redefine `#WAVzz` slots before the measures that use them (DTXMania's "infinite definition").
+
+## License and credits
+
+dtxconv's code is under the [MIT License](LICENSE). The models it downloads keep their own licenses:
+
+- [Demucs](https://github.com/facebookresearch/demucs) (htdemucs_ft) by Meta, MIT.
+- [DrumSep MDX23C](https://github.com/jarredou/models) by aufr33 and jarredou, run through [python-audio-separator](https://github.com/karaokenerds/python-audio-separator) (MIT).
+- [Beat This!](https://github.com/CPJKU/beat_this) by CPJKU, MIT.
+- [ADTOF](https://github.com/MZehren/ADTOF) by Zehren, Alunno and Bientinesi, CC BY-NC-SA 4.0, through the PyTorch port [ADTOF-pytorch](https://github.com/xavriley/ADTOF-pytorch) by Xavier Riley.
+  - M. Zehren, M. Alunno and P. Bientinesi, "ADTOF: A large dataset of non-synthetic music for automatic drum transcription," ISMIR 2021.
+  - M. Zehren, M. Alunno and P. Bientinesi, "High-Quality and Reproducible Automatic Drum Transcription from Crowdsourced Data," Signals 4(4), 2023.
+
+The lane model (`dtxdrums.pt`) is fine-tuned from ADTOF's weights and is not distributed. Any copy of it falls under CC BY-NC-SA 4.0. The `Features` class in `train/train.py` reproduces ADTOF's input spectrogram and is covered by the same license.
